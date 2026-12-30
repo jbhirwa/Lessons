@@ -81,11 +81,19 @@ function loadApi() {
 function plain(p, s, it) {
   const f = document.createElement('iframe');
   const q = s.nocc ? P.replace('cc_load_policy=1&', '') : P;
-  f.src = it.list ? 'https://www.youtube.com/embed/videoseries?list=' + it.list + (it.idx ? '&index=' + it.idx : '') + '&' + q.slice(1) : 'https://www.youtube.com/embed/' + it.v + q;
+  const jump = it.list && it.idx;
+  f.src = it.list
+    ? 'https://www.youtube.com/embed/videoseries?list=' + it.list + (jump ? '&index=' + it.idx + '&enablejsapi=1&origin=' + encodeURIComponent(location.origin) : '') + '&' + q.slice(1)
+    : 'https://www.youtube.com/embed/' + it.v + q;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   p.innerHTML = ''; p.append(f);
+  if (jump) loadApi().then(() => {
+    let moved = false;
+    const go = t => { if (moved) return; try { if (t.getPlaylistIndex() !== it.idx) t.cuePlaylist({ listType: 'playlist', list: it.list, index: it.idx }); moved = true; } catch (e) {} };
+    new YT.Player(f, { events: { onReady: e => go(e.target), onStateChange: e => { if (e.data === -1 || e.data === 5) go(e.target); } } });
+  }, () => {});
 }
 function english(pl, s) {
   try { pl.setOption('captions', 'track', { languageCode: s.tr, translationLanguage: { languageCode: 'en', languageName: 'English' } }); } catch (e) {}
